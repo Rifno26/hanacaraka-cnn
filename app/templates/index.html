@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baca Aksara Jawa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Noto+Sans+Javanese:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --kapas: #E8ECEF;
+    --kertas: #FBFCFC;
+    --nila: #1B2A4E;
+    --nila-2: #4A5675;
+    --garis: #C3CBD8;
+    --kunyit: #E3A82A;
+    --soga: #9A3B26;
+    --display: 'Fraunces', Georgia, 'Times New Roman', serif;
+    --body: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --jawa: 'Noto Sans Javanese', 'Javanese Text', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--kapas);
+    color: var(--nila);
+    font-family: var(--body);
+    font-size: 16px;
+    line-height: 1.55;
+  }
+  :focus-visible { outline: 3px solid var(--nila); outline-offset: 3px; }
+
+  .wrap { max-width: 980px; margin: 0 auto; padding: clamp(20px, 5vw, 48px) clamp(16px, 4vw, 32px) 56px; }
+  h1 {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(2.1rem, 5.5vw, 3.4rem);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    margin: 0 0 12px;
+  }
+  h2 { font-family: var(--display); font-weight: 600; font-size: 1.25rem; margin: 0 0 14px; }
+  .lead { margin: 0 0 32px; max-width: 52ch; color: var(--nila-2); font-size: 1.05rem; }
+
+  .workspace { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 20px; }
+  .panel { background: var(--kertas); border: 1px solid var(--garis); border-radius: 10px; padding: 22px; }
+  .semua { margin-top: 20px; }
+  .semua p { margin: 0; color: var(--nila-2); }
+
+  .tabs { display: inline-flex; gap: 4px; padding: 4px; background: var(--kapas); border-radius: 999px; margin-bottom: 16px; }
+  .tab {
+    appearance: none; border: 0; background: transparent; color: var(--nila-2);
+    font: 600 0.9rem var(--body); padding: 8px 20px; border-radius: 999px; cursor: pointer;
+  }
+  .tab[aria-selected="true"] { background: var(--nila); color: #fff; }
+
+  .pad {
+    position: relative; width: 100%; max-width: 380px; aspect-ratio: 1 / 1;
+    border: 2px solid var(--nila); border-radius: 6px; overflow: hidden; background: #fff;
+  }
+  #kanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+  .guide {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      linear-gradient(to right, transparent calc(50% - 0.5px), rgba(27, 42, 78, 0.12) calc(50% - 0.5px), rgba(27, 42, 78, 0.12) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+      linear-gradient(to bottom, transparent calc(50% - 0.5px), rgba(27, 42, 78, 0.12) calc(50% - 0.5px), rgba(27, 42, 78, 0.12) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+  }
+  .petunjuk { margin: 10px 0 0; font-size: 0.9rem; color: var(--nila-2); }
+
+  .drop {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; width: 100%; max-width: 380px; aspect-ratio: 1 / 1; padding: 16px; overflow: hidden;
+    border: 2px dashed var(--nila-2); border-radius: 6px; background: #fff; text-align: center;
+    color: var(--nila-2); cursor: pointer;
+  }
+  .drop.melayang { border-color: var(--kunyit); background: #FFF8E6; }
+  .drop:focus-within { outline: 3px solid var(--nila); outline-offset: 3px; }
+  .drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .drop img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+  .aksi { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .btn { font: 600 1rem var(--body); padding: 12px 26px; border-radius: 999px; border: 2px solid var(--nila); cursor: pointer; }
+  .btn.utama { background: var(--kunyit); color: var(--nila); }
+  .btn.utama:hover { background: #EDB93F; }
+  .btn.sekunder { background: transparent; color: var(--nila); }
+  .btn.sekunder:hover { background: var(--kapas); }
+  .btn:disabled { opacity: 0.6; cursor: progress; }
+
+  .hasil { display: flex; flex-direction: column; }
+  #area-hasil { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 260px; }
+  .kosong { margin: 0; max-width: 30ch; color: var(--nila-2); }
+  .baca { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; animation: muncul 0.35s ease; }
+  .latin { font-family: var(--display); font-weight: 700; font-size: clamp(4.5rem, 13vw, 7.5rem); line-height: 1; letter-spacing: -0.02em; }
+  .glif-besar { font-family: var(--jawa); font-size: clamp(3rem, 8vw, 4.5rem); line-height: 1.7; color: var(--nila-2); }
+  .yakin { margin-top: 18px; }
+  .yakin-baris { display: flex; justify-content: space-between; gap: 12px; font-size: 0.95rem; }
+  .meter { height: 10px; margin: 8px 0; border: 1px solid var(--garis); border-radius: 999px; background: var(--kapas); overflow: hidden; }
+  .meter > div { height: 100%; width: 0; background: var(--kunyit); transition: width 0.5s ease; }
+  .catatan { margin: 8px 0 0; font-size: 0.9rem; color: var(--nila-2); }
+  .galat { margin: 0; color: var(--soga); font-weight: 600; }
+  @keyframes muncul { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .papan { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+  .sel {
+    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px;
+    border: 1px solid var(--garis); border-radius: 6px; background: #fff;
+    transition: background 0.25s, border-color 0.25s;
+  }
+  .sel .glif { font-family: var(--jawa); font-size: 1.9rem; line-height: 1.6; }
+  .sel .nama { font-size: 0.85rem; font-weight: 500; color: var(--nila-2); }
+  .sel.aktif { background: var(--kunyit); border-color: var(--nila); }
+  .sel.aktif .nama { color: var(--nila); font-weight: 600; }
+
+  .catatan-kaki { margin: 18px 0 0; font-size: 0.85rem; color: var(--nila-2); }
+
+  @media (max-width: 760px) {
+    .workspace { grid-template-columns: 1fr; }
+    #area-hasil { min-height: 0; padding: 8px 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .baca { animation: none; }
+    .meter > div, .sel { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>Baca aksara Jawa</h1>
+    <p class="lead">Gambar atau unggah satu aksara dasar, lalu model CNN menuliskannya dalam huruf Latin.</p>
+  </header>
+
+  <div class="workspace">
+    <section class="panel" aria-labelledby="judul-input">
+      <h2 id="judul-input">Masukkan aksara</h2>
+
+      <div class="tabs" role="tablist" aria-label="Cara memasukkan aksara">
+        <button class="tab" role="tab" type="button" id="tab-gambar" aria-selected="true" aria-controls="panel-gambar">Gambar</button>
+        <button class="tab" role="tab" type="button" id="tab-unggah" aria-selected="false" aria-controls="panel-unggah">Unggah</button>
+      </div>
+
+      <div id="panel-gambar" role="tabpanel" aria-labelledby="tab-gambar">
+        <div class="pad">
+          <canvas id="kanvas" aria-label="Kanvas untuk menggambar satu aksara"></canvas>
+          <div class="guide"></div>
+        </div>
+        <p class="petunjuk">Tulis satu aksara dengan goresan tebal, sebesar kotak.</p>
+      </div>
+
+      <div id="panel-unggah" role="tabpanel" aria-labelledby="tab-unggah" hidden>
+        <label class="drop" id="drop">
+          <input type="file" id="berkas" accept="image/*">
+          <img id="pratinjau" alt="Pratinjau gambar yang dipilih" hidden>
+          <span id="teks-drop">Tarik gambar ke sini, atau klik untuk memilih file</span>
+        </label>
+      </div>
+
+      <div class="aksi">
+        <button class="btn utama" id="tombol-baca" type="button">Terjemahkan</button>
+        <button class="btn sekunder" id="tombol-hapus" type="button">Hapus</button>
+      </div>
+    </section>
+
+    <section class="panel hasil" aria-labelledby="judul-hasil">
+      <h2 id="judul-hasil">Hasil bacaan</h2>
+      <div id="area-hasil" aria-live="polite">
+        <p class="kosong" id="kosong">Belum ada hasil. Tulis satu aksara, lalu tekan Terjemahkan.</p>
+
+        <div id="sukses" hidden>
+          <div class="baca">
+            <span class="latin" id="hasil-latin"></span>
+            <span class="glif-besar" id="hasil-glif" lang="jv"></span>
+          </div>
+          <div class="yakin">
+            <div class="yakin-baris"><span>Keyakinan model</span><strong id="persen"></strong></div>
+            <div class="meter"><div id="isi"></div></div>
+            <p class="catatan" id="catatan" hidden></p>
+          </div>
+        </div>
+
+        <p class="galat" id="galat" role="alert" hidden></p>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel semua" aria-labelledby="judul-semua">
+    <h2 id="judul-semua">Aksara yang dikenali</h2>
+    <p>Model mengenali 20 aksara dasar (nglegena). Aksara hasil bacaan ditandai kuning.</p>
+    <div class="papan" id="papan"></div>
+  </section>
+
+  <p class="catatan-kaki">Satu aksara per gambar. Sandhangan, pasangan, dan angka belum didukung.</p>
+</main>
+
+<script>
+(function () {
+  var AKSARA = [
+    ['ha', '\uA9B2'], ['na', '\uA9A4'], ['ca', '\uA995'], ['ra', '\uA9AB'], ['ka', '\uA98F'],
+    ['da', '\uA9A2'], ['ta', '\uA9A0'], ['sa', '\uA9B1'], ['wa', '\uA9AE'], ['la', '\uA9AD'],
+    ['pa', '\uA9A5'], ['dha', '\uA99D'], ['ja', '\uA997'], ['ya', '\uA9AA'], ['nya', '\uA99A'],
+    ['ma', '\uA9A9'], ['ga', '\uA992'], ['ba', '\uA9A7'], ['tha', '\uA99B'], ['nga', '\uA994']
+  ];
+  var UKURAN = 320;
+  var AMBANG_YAKIN = 60;
+
+  var kanvas = document.getElementById('kanvas');
+  var ctx = kanvas.getContext('2d');
+  var tabGambar = document.getElementById('tab-gambar');
+  var tabUnggah = document.getElementById('tab-unggah');
+  var panelGambar = document.getElementById('panel-gambar');
+  var panelUnggah = document.getElementById('panel-unggah');
+  var drop = document.getElementById('drop');
+  var inputBerkas = document.getElementById('berkas');
+  var pratinjau = document.getElementById('pratinjau');
+  var teksDrop = document.getElementById('teks-drop');
+  var tombolBaca = document.getElementById('tombol-baca');
+  var tombolHapus = document.getElementById('tombol-hapus');
+  var elKosong = document.getElementById('kosong');
+  var elSukses = document.getElementById('sukses');
+  var elGalat = document.getElementById('galat');
+  var elLatin = document.getElementById('hasil-latin');
+  var elGlif = document.getElementById('hasil-glif');
+  var elPersen = document.getElementById('persen');
+  var elIsi = document.getElementById('isi');
+  var elCatatan = document.getElementById('catatan');
+  var papan = document.getElementById('papan');
+
+  var mode = 'gambar';
+  var berkas = null;
+  var urlPratinjau = null;
+  var menggambar = false;
+  var adaGoresan = false;
+
+  // Papan 20 aksara
+  AKSARA.forEach(function (a) {
+    var sel = document.createElement('div');
+    sel.className = 'sel';
+    sel.setAttribute('data-latin', a[0]);
+    var glif = document.createElement('span');
+    glif.className = 'glif';
+    glif.setAttribute('lang', 'jv');
+    glif.textContent = a[1];
+    var nama = document.createElement('span');
+    nama.className = 'nama';
+    nama.textContent = a[0];
+    sel.appendChild(glif);
+    sel.appendChild(nama);
+    papan.appendChild(sel);
+  });
+
+  function tandaiPapan(latin) {
+    var semua = papan.querySelectorAll('.sel');
+    for (var i = 0; i < semua.length; i++) {
+      semua[i].classList.toggle('aktif', semua[i].getAttribute('data-latin') === latin);
+    }
+  }
+
+  function cariGlif(latin) {
+    for (var i = 0; i < AKSARA.length; i++) {
+      if (AKSARA[i][0] === latin) return AKSARA[i][1];
+    }
+    return '';
+  }
+
+  // Kanvas: latar putih, goresan hitam (sama seperti data latih)
+  kanvas.width = UKURAN;
+  kanvas.height = UKURAN;
+
+  function bersihkanKanvas() {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, UKURAN, UKURAN);
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 18;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    adaGoresan = false;
+  }
+  bersihkanKanvas();
+
+  function posisi(e) {
+    var r = kanvas.getBoundingClientRect();
+    return [(e.clientX - r.left) * UKURAN / r.width, (e.clientY - r.top) * UKURAN / r.height];
+  }
+
+  kanvas.addEventListener('pointerdown', function (e) {
+    menggambar = true;
+    kanvas.setPointerCapture(e.pointerId);
+    var p = posisi(e);
+    ctx.beginPath();
+    ctx.moveTo(p[0], p[1]);
+    ctx.lineTo(p[0] + 0.01, p[1]);
+    ctx.stroke();
+    adaGoresan = true;
+  });
+  kanvas.addEventListener('pointermove', function (e) {
+    if (!menggambar) return;
+    var p = posisi(e);
+    ctx.lineTo(p[0], p[1]);
+    ctx.stroke();
+  });
+  ['pointerup', 'pointercancel'].forEach(function (nama) {
+    kanvas.addEventListener(nama, function () { menggambar = false; });
+  });
+
+  // Tab
+  function pilihTab(nama) {
+    mode = nama;
+    var gambar = nama === 'gambar';
+    tabGambar.setAttribute('aria-selected', gambar ? 'true' : 'false');
+    tabUnggah.setAttribute('aria-selected', gambar ? 'false' : 'true');
+    panelGambar.hidden = !gambar;
+    panelUnggah.hidden = gambar;
+    kosongkanHasil();
+  }
+  tabGambar.addEventListener('click', function () { pilihTab('gambar'); });
+  tabUnggah.addEventListener('click', function () { pilihTab('unggah'); });
+
+  // Unggah
+  function setBerkas(f) {
+    if (!f) return;
+    berkas = f;
+    if (urlPratinjau) URL.revokeObjectURL(urlPratinjau);
+    urlPratinjau = URL.createObjectURL(f);
+    pratinjau.src = urlPratinjau;
+    pratinjau.hidden = false;
+    teksDrop.textContent = f.name;
+    kosongkanHasil();
+  }
+  inputBerkas.addEventListener('change', function () { setBerkas(inputBerkas.files[0]); });
+  ['dragenter', 'dragover'].forEach(function (nama) {
+    drop.addEventListener(nama, function (e) { e.preventDefault(); drop.classList.add('melayang'); });
+  });
+  ['dragleave', 'drop'].forEach(function (nama) {
+    drop.addEventListener(nama, function (e) { e.preventDefault(); drop.classList.remove('melayang'); });
+  });
+  drop.addEventListener('drop', function (e) {
+    if (e.dataTransfer && e.dataTransfer.files.length) setBerkas(e.dataTransfer.files[0]);
+  });
+
+  // Tampilan hasil
+  function kosongkanHasil() {
+    elSukses.hidden = true;
+    elGalat.hidden = true;
+    elKosong.hidden = false;
+    tandaiPapan('');
+  }
+
+  function tampilkanGalat(pesan) {
+    elSukses.hidden = true;
+    elKosong.hidden = true;
+    elGalat.textContent = pesan;
+    elGalat.hidden = false;
+    tandaiPapan('');
+  }
+
+  function tampilkanHasil(label, yakin) {
+    var latin = String(label).toLowerCase();
+    var nilai = Math.max(0, Math.min(100, Number(yakin)));
+    elLatin.textContent = latin.charAt(0).toUpperCase() + latin.slice(1);
+    elGlif.textContent = cariGlif(latin);
+    elPersen.textContent = nilai.toFixed(1).replace('.', ',') + '%';
+    elIsi.style.width = nilai + '%';
+    if (nilai < AMBANG_YAKIN) {
+      elCatatan.textContent = 'Model kurang yakin. Coba tulis lebih besar dan lebih tebal, satu aksara saja.';
+      elCatatan.hidden = false;
+    } else {
+      elCatatan.hidden = true;
+    }
+    elKosong.hidden = true;
+    elGalat.hidden = true;
+    elSukses.hidden = true;
+    void elSukses.offsetWidth;
+    elSukses.hidden = false;
+    tandaiPapan(latin);
+  }
+
+  // Kirim ke server
+  async function terjemahkan() {
+    var blob;
+    if (mode === 'gambar') {
+      if (!adaGoresan) { tampilkanGalat('Kanvas masih kosong. Tulis satu aksara dulu.'); return; }
+      blob = await new Promise(function (resolve) { kanvas.toBlob(resolve, 'image/png'); });
+    } else {
+      if (!berkas) { tampilkanGalat('Belum ada gambar. Pilih gambar aksara dulu.'); return; }
+      blob = berkas;
+    }
+
+    tombolBaca.disabled = true;
+    tombolBaca.textContent = 'Membaca...';
+    var data = new FormData();
+    data.append('image', blob, 'aksara.png');
+
+    try {
+      var res = await fetch('/predict', { method: 'POST', body: data });
+      var json = await res.json();
+      if (!res.ok || json.error) {
+        tampilkanGalat(json.error || 'Gambar tidak bisa dibaca.');
+      } else {
+        tampilkanHasil(json.label, json.confidence);
+      }
+    } catch (err) {
+      tampilkanGalat('Tidak bisa menghubungi server. Pastikan Flask masih berjalan.');
+    } finally {
+      tombolBaca.disabled = false;
+      tombolBaca.textContent = 'Terjemahkan';
+    }
+  }
+  tombolBaca.addEventListener('click', terjemahkan);
+
+  tombolHapus.addEventListener('click', function () {
+    bersihkanKanvas();
+    inputBerkas.value = '';
+    berkas = null;
+    if (urlPratinjau) { URL.revokeObjectURL(urlPratinjau); urlPratinjau = null; }
+    pratinjau.hidden = true;
+    pratinjau.removeAttribute('src');
+    teksDrop.textContent = 'Tarik gambar ke sini, atau klik untuk memilih file';
+    kosongkanHasil();
+  });
+})();
+</script>
+</body>
+</html>
